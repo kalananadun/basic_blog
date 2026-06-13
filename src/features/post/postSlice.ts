@@ -1,0 +1,217 @@
+import { createSlice, nanoid, createAsyncThunk } from "@reduxjs/toolkit";
+import type { PayloadAction } from "@reduxjs/toolkit";
+import type { RootState } from "../../app/store";
+import axios from "axios";
+import { sub } from "date-fns";
+
+/* -------------------- TYPES -------------------- */
+
+interface Reaction {
+    thumbsup: number;
+    wow: number;
+    heart: number;
+    rocket: number;
+    coffee: number;
+}
+
+export type ReactionType = keyof Reaction;
+
+interface Post {
+    id: string;
+    title: string;
+    content: string;
+    userId?: string | number;
+    date: string;
+    reaction: Reaction;
+}
+
+interface PostState {
+    posts: Post[];
+    status: "idle" | "loading" | "succeeded" | "failed";
+    error: string | null;
+}
+
+/* API response type (IMPORTANT: matches JSONPlaceholder) */
+interface PostPayloadAction {
+    id: number;
+    title: string;
+    body: string;
+    userId: number;
+}
+
+/* -------------------- INITIAL STATE -------------------- */
+
+const initialState: PostState = {
+    posts: [],
+    status: "idle",
+    error: null
+};
+
+/* -------------------- THUNK -------------------- */
+
+const POSTS_URL = "https://jsonplaceholder.typicode.com/posts";
+
+export const fetchPosts = createAsyncThunk(
+    "posts/fetchPosts",
+    async () => {
+        const response = await axios.get<PostPayloadAction[]>(POSTS_URL);
+        return response.data;
+    }
+);
+
+export const addNewPost = createAsyncThunk("posts/addNewPost",async (initialPost)=>{
+    const response = await axios.post(POSTS_URL, initialPost);
+    return response.data;
+})
+
+export const updatePost = createAsyncThunk("posts/updatePost",async (initialPost)=>{
+    const {id} :any= initialPost;
+    const response = await axios.put(`${POSTS_URL}/${id}`,initialPost);
+    return response.data;
+})
+
+export const deletePost = createAsyncThunk("posts/deletePost",async (initialPost)=>{
+    const {id} :any= initialPost;
+    const response = await axios.delete(`${POSTS_URL}/${id}`);
+    return response.data;
+})
+
+/* -------------------- SLICE -------------------- */
+
+const postSlice = createSlice({
+    name: "posts",
+    initialState,
+    reducers: {
+        addPost: {
+            reducer(state, action: PayloadAction<Post>) {
+                state.posts.push(action.payload);
+            },
+            prepare(title: string, content: string, userId: string | number) {
+                return {
+                    payload: {
+                        id: nanoid(),
+                        title,
+                        content,
+                        userId,
+                        date: new Date().toISOString(),
+                        reaction: {
+                            thumbsup: 0,
+                            wow: 0,
+                            heart: 0,
+                            rocket: 0,
+                            coffee: 0
+                        }
+                    }
+                };
+            }
+        },
+
+        reactionAdded(
+            state,
+            action: PayloadAction<{ postId: string; reaction: ReactionType }>
+        ) {
+            const { postId, reaction } = action.payload;
+            const existingPost = state.posts.find(post => post.id === postId);
+
+            if (existingPost) {
+                existingPost.reaction[reaction]++;
+            }
+        }
+    },
+
+    extraReducers: builder => {
+        builder
+            .addCase(fetchPosts.pending, state => {
+                state.status = "loading";
+            })
+
+            .addCase(
+                fetchPosts.fulfilled,
+                (state, action) => {
+                    state.status = "succeeded";
+
+                    let min = 1;
+                    //console.log(" debug at the 117 in postSlice.ts ");
+                    const loadedPosts: Post[] = action.payload.map(post => ({
+                        id: String(post.id),
+                        title: post.title,
+                        content: post.body, // FIX: body → content
+                        userId: post.userId,
+                        date: sub(new Date(), { minutes: min++ }).toISOString(),
+                        reaction: {
+                            thumbsup: 0,
+                            wow: 0,
+                            heart: 0,
+                            rocket: 0,
+                            coffee: 0
+                        }
+                    }));
+                    //console.log(loadedPosts);
+                    state.posts = state.posts.concat(loadedPosts);
+                    
+                }
+            )
+
+            .addCase(fetchPosts.rejected, (state, action) => {
+                state.status = "failed";
+                state.error = action.error.message ?? "Something went wrong";
+            })
+            .addCase(addNewPost.fulfilled,(state,action)=>{
+                state.posts.push({
+                    id: String(action.payload.id),
+                    title: action.payload.title,
+                    content: action.payload.body, 
+                    userId: action.payload.userId,
+                    date: new Date().toISOString(),
+                    reaction: {
+                        thumbsup: 0,
+                        wow: 0,
+                        heart: 0,
+                        rocket: 0,
+                        coffee: 0
+                    }
+                })
+            })
+            .addCase(updatePost.fulfilled,(state,action)=>{
+                if(!action.payload?.id){
+                    return ;
+                }
+                const {id} = action.payload;
+                const posts = state.posts.filter(post=>post.id !== String(id));
+                state.posts = [...posts,action.payload];
+
+            }) 
+            .addCase(deletePost.fulfilled, (state, action) => {
+                if (!action.payload?.id) {
+                    return;
+                }
+                const { id } = action.payload;
+                const posts = state.posts.filter(post => post.id !== String(id));
+                state.posts = posts;
+            });
+        }
+    });
+
+/* -------------------- EXPORTS -------------------- */
+
+export default postSlice.reducer;
+export const { addPost, reactionAdded } = postSlice.actions;
+export const getPostError = (state: RootState) =>
+    state.posts.error;
+
+export const getPostStatus = (state: RootState) =>
+    state.posts.status;
+
+export const selectAllPosts = (state: RootState) =>
+    state.posts.posts;
+
+export const selectPostById = (state: RootState, postId : string)=>{
+    //console.log("debug at the 173 in postSlice.ts");
+    console.log("id: " + postId);
+    console.log(state.posts.posts.find(post=>post.id==postId))
+    return state.posts.posts.find(post=>post.id==postId);
+
+}
+
+
+export type { Post };
