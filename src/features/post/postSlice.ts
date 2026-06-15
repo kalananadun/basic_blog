@@ -1,4 +1,9 @@
-import { createSlice, nanoid, createAsyncThunk, createSelector } from "@reduxjs/toolkit";
+import { createSlice, 
+    nanoid, 
+    createAsyncThunk, 
+    createSelector,
+    createEntityAdapter
+ } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { RootState } from "../../app/store";
 import axios from "axios";
@@ -39,19 +44,22 @@ interface PostPayloadAction {
     body: string;
     userId: number;
 }
-
+const postsAdapter = createEntityAdapter<Post>({
+    sortComparer : (a:Post,b:Post)=>{ return b.date.localeCompare(a.date)}
+}) 
 /* -------------------- INITIAL STATE -------------------- */
 
-const initialState: PostState = {
-    posts: [],
+const initialState = postsAdapter.getInitialState({
     status: "idle",
     error: null,
     count:0
-};
+});
+// BASE URL 
+const POSTS_URL = "https://jsonplaceholder.typicode.com/posts";
+// entity Adapter 
+
 
 /* -------------------- THUNK -------------------- */
-
-const POSTS_URL = "https://jsonplaceholder.typicode.com/posts";
 
 export const fetchPosts = createAsyncThunk(
     "posts/fetchPosts",
