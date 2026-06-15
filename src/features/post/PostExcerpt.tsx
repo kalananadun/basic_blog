@@ -4,6 +4,7 @@ import type { Post } from './postSlice'
 import ReactionButton from "./ReactionButton";
 import { useNavigate, Link } from 'react-router';
 
+// created 
 const PostExcerpt = ({post}: {post: Post}) => {
   return (
     <article className='post'>

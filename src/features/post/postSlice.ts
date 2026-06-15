@@ -1,4 +1,4 @@
-import { createSlice, nanoid, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice, nanoid, createAsyncThunk, createSelector } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { RootState } from "../../app/store";
 import axios from "axios";
@@ -29,6 +29,7 @@ interface PostState {
     posts: Post[];
     status: "idle" | "loading" | "succeeded" | "failed";
     error: string | null;
+    count: number;
 }
 
 /* API response type (IMPORTANT: matches JSONPlaceholder) */
@@ -44,7 +45,8 @@ interface PostPayloadAction {
 const initialState: PostState = {
     posts: [],
     status: "idle",
-    error: null
+    error: null,
+    count:0
 };
 
 /* -------------------- THUNK -------------------- */
@@ -116,6 +118,9 @@ const postSlice = createSlice({
             if (existingPost) {
                 existingPost.reaction[reaction]++;
             }
+        },
+        incrementCount:(state)=>{
+            state.count++;
         }
     },
 
@@ -195,23 +200,31 @@ const postSlice = createSlice({
 /* -------------------- EXPORTS -------------------- */
 
 export default postSlice.reducer;
-export const { addPost, reactionAdded } = postSlice.actions;
+export const { addPost, reactionAdded , incrementCount} = postSlice.actions;
 export const getPostError = (state: RootState) =>
     state.posts.error;
 
 export const getPostStatus = (state: RootState) =>
     state.posts.status;
 
-export const selectAllPosts = (state: RootState) =>
-    state.posts.posts;
+export const selectAllPosts = (state: RootState) =>{return state.posts.posts}
+    
 
 export const selectPostById = (state: RootState, postId : string)=>{
     //console.log("debug at the 173 in postSlice.ts");
     console.log("id: " + postId);
-    console.log(state.posts.posts.find(post=>post.id==postId))
+    console.log(state.posts.posts.find(post=>post.id==postId));
     return state.posts.posts.find(post=>post.id==postId);
 
 }
 
+
+export const getCount = (state:RootState)=>{return state.posts.count}
+
+// memorised selector for optimisation 
+export const getPostsByUserId = createSelector(
+    [selectAllPosts,(state :RootState,userId:string)=>userId],
+    (posts,userId)=>posts.filter(post=>post.userId==userId)
+)
 
 export type { Post };

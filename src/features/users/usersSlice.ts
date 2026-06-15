@@ -86,6 +86,8 @@ export const getUsersStatus = (state:RootState)=> {return state.users.status};
 export const getUsersError = (state:RootState)=> {return state.users.error};
 // select user by id selector 
 export const selectUserById = (state:RootState,userId : string)=>{
-    return state.users.users.find(user=> user.id == Number(userId))
+    //let user = state.users.users.find(user=> user.id == Number(userId));
+    //console.log(user);
+    return state.users.users.find(user=> user.id == Number(userId));
 }
 export type {User}
