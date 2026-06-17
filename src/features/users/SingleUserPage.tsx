@@ -2,12 +2,16 @@ import React from 'react'
 import { useParams } from 'react-router'
 import { selectUserById } from './usersSlice';
 import { useAppSelector } from '../../app/hook';
-import { selectAllPosts , getPostsByUserId} from '../post/postSlice';
+import { selectAllPosts , type Post} from '../post/postSlice';
 
 const SingleUserPage = () => {
-    const {userid} = useParams();
-    const user :any= useAppSelector(state=>selectUserById(state,String(userid)))
-    const postsOfUser = useAppSelector(state=>getPostsByUserId(state,String(userid)))
+    const { userid } = useParams<{ userid: string }>();
+    const user: any = useAppSelector(state => selectUserById(state, userid ?? ''))
+    const userId = Number(userid);
+    const postsOfUser: Post[] = useAppSelector(state =>
+        selectAllPosts(state).filter(post => post.userId === userId)
+    )
+
     if(!user){
         return(
             <div>

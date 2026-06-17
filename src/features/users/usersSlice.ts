@@ -1,7 +1,10 @@
-import {createSlice , nanoid} from "@reduxjs/toolkit";
+import {
+    createSlice ,
+    createEntityAdapter
+} from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type {RootState} from "../../app/store";
-import {createAsyncThunk} from "@reduxjs/toolkit";
+import {createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 interface Geo {
   lat: string;

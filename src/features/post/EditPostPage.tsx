@@ -1,6 +1,6 @@
 import React from 'react'
 import {useParams , useNavigate } from "react-router";
-import {selectPostById} from "./postSlice";
+import {selectPostsById} from "./postSlice";
 import {useAppSelector} from "../../app/hook";
 import {useState} from "react";
 import {selectAllUsers} from "../users/usersSlice";
@@ -9,7 +9,7 @@ import {selectAllUsers} from "../users/usersSlice";
 const EditPostPage = () => {
     const {postId} = useParams();
     
-    const post = useAppSelector(state=>selectPostById(state,String(postId)));
+    const post = useAppSelector(state=>selectPostsById(state,String(postId)));
     const users = useAppSelector(state=>selectAllUsers(state));
     const navigate = useNavigate();
     const [title, setTitle]= useState(post?.title);

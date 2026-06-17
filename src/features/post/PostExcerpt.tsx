@@ -23,4 +23,6 @@ export default React.memo(PostExcerpt) // done to avoid re rendering
 /*
 * No Duplication of data 
 * Creates an id lookup
+* Redux toolkit do this using the createEntityAdapterAPI
+*  - this abstract the logics of the 
 */

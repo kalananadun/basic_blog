@@ -30,12 +30,6 @@ interface Post {
     reaction: Reaction;
 }
 
-interface PostState {
-    posts: Post[];
-    status: "idle" | "loading" | "succeeded" | "failed";
-    error: string | null;
-    count: number;
-}
 
 /* API response type (IMPORTANT: matches JSONPlaceholder) */
 interface PostPayloadAction {
@@ -51,7 +45,7 @@ const postsAdapter = createEntityAdapter<Post>({
 
 const initialState = postsAdapter.getInitialState({
     status: "idle",
-    error: null,
+    error: "",
     count:0
 });
 // BASE URL 
@@ -94,7 +88,7 @@ const postSlice = createSlice({
     reducers: {
         addPost: {
             reducer(state, action: PayloadAction<Post>) {
-                state.posts.push(action.payload);
+                postsAdapter.addOne(state,action.payload);
             },
             prepare(title: string, content: string, userId: string | number) {
                 return {
@@ -121,8 +115,10 @@ const postSlice = createSlice({
             action: PayloadAction<{ postId: string; reaction: ReactionType }>
         ) {
             const { postId, reaction } = action.payload;
-            const existingPost = state.posts.find(post => post.id === postId);
 
+            // const existingPost = state.entities.(post => post.id === pfindostId); replaced by 
+            const existingPost = state.entities[postId];
+             
             if (existingPost) {
                 existingPost.reaction[reaction]++;
             }
@@ -160,7 +156,8 @@ const postSlice = createSlice({
                         }
                     }));
                     //console.log(loadedPosts);
-                    state.posts = state.posts.concat(loadedPosts);
+                    postsAdapter.addMany(state,loadedPosts)
+                    // state.posts = state.posts.concat(loadedPosts);
                     
                 }
             )
@@ -170,28 +167,31 @@ const postSlice = createSlice({
                 state.error = action.error.message ?? "Something went wrong";
             })
             .addCase(addNewPost.fulfilled,(state,action)=>{
-                state.posts.push({
-                    id: String(action.payload.id),
-                    title: action.payload.title,
-                    content: action.payload.body, 
-                    userId: action.payload.userId,
-                    date: new Date().toISOString(),
-                    reaction: {
-                        thumbsup: 0,
+                // create the post list 
+                const loadedPost = action.payload.map(
+                    (post:any)=>{
+                        post.reaction={
+                            thumbsup: 0,
                         wow: 0,
                         heart: 0,
                         rocket: 0,
                         coffee: 0
+                        };
+                        post.id= String(action.payload.id);
+                        post.title = action.payload.title;
+                        post.content= action.payload.body;
+                        post.userId= action.payload.userId;
+                        post.date= new Date().toISOString()
+                        
                     }
-                })
+                )
+                postsAdapter.addOne (state,loadedPost)
             })
             .addCase(updatePost.fulfilled,(state,action)=>{
                 if(!action.payload?.id){
                     return ;
                 }
-                const {id} = action.payload;
-                const posts = state.posts.filter(post=>post.id !== String(id));
-                state.posts = [...posts,action.payload];
+                postsAdapter.upsertOne(state,action.payload);
 
             }) 
             .addCase(deletePost.fulfilled, (state, action) => {
@@ -199,8 +199,7 @@ const postSlice = createSlice({
                     return;
                 }
                 const { id } = action.payload;
-                const posts = state.posts.filter(post => post.id !== String(id));
-                state.posts = posts;
+                postsAdapter.removeOne(state,id);
             });
         }
     });
@@ -215,24 +214,35 @@ export const getPostError = (state: RootState) =>
 export const getPostStatus = (state: RootState) =>
     state.posts.status;
 
-export const selectAllPosts = (state: RootState) =>{return state.posts.posts}
-    
+//export const selectAllPosts = (state: RootState) =>{return state.posts.posts}
 
+/*
+export const getPostsByUserId = createSelector(
+    [selectAllPosts,(state :RootState,userId:string)=>userId],
+    (posts,userId)=>posts.filter(post=>post.userId==userId)
+)
 export const selectPostById = (state: RootState, postId : string)=>{
     //console.log("debug at the 173 in postSlice.ts");
     console.log("id: " + postId);
     console.log(state.posts.posts.find(post=>post.id==postId));
     return state.posts.posts.find(post=>post.id==postId);
 
-}
+}    
+
+*/
+// replaced with the 
+export const {
+    selectAll :selectAllPosts ,
+    selectById :selectPostsById,
+    selectIds :selectPostIds,
+
+
+} =postsAdapter.getSelectors((state:RootState) =>{return state.posts})
 
 
 export const getCount = (state:RootState)=>{return state.posts.count}
 
 // memorised selector for optimisation 
-export const getPostsByUserId = createSelector(
-    [selectAllPosts,(state :RootState,userId:string)=>userId],
-    (posts,userId)=>posts.filter(post=>post.userId==userId)
-)
+
 
 export type { Post };
